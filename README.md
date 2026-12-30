@@ -178,7 +178,9 @@ upvoteSystem/
 ├── deploy/
 │   ├── nginx/upvote.conf          Nginx 静态托管 + 反向代理 + 负载均衡
 │   └── mysql/init.sql             建表脚本（容器首次启动自动执行）
-├── docs/screenshots/              README 展示用界面截图
+├── docs/
+│   ├── screenshots/               README 展示用界面截图
+│   └── observability/             监控面板截图
 ├── scripts/benchmark.mjs          只读接口压测脚本（Node 原生 http）
 ├── src/main/java/com/wj/upvotesystem/
 │   ├── UpvoteSystemApplication.java
@@ -403,6 +405,10 @@ node scripts/benchmark.mjs http://localhost:8080/api/blog/list 8 50
 - `/api/actuator/health`、`/api/actuator/prometheus` 暴露健康与指标端点。
 - `ThumbController` 注册 `thumb.success.count` 与 `thumb.failure.count` 两个业务计数器。
 - 仓库根目录 `prometheus.yml` 提供抓取 `biz` 后端与 Redis exporter 的示例配置。
+
+本地压测期间的 Grafana 总览面板（QPS、响应分位、点赞成功率、缓存命中率）：
+
+![Grafana 监控总览](docs/observability/grafana-overview.png)
 
 ---
 
