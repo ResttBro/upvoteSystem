@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wj.upvotesystem.mapper.BlogMapper">
+
+    <resultMap id="BaseResultMap" type="com.wj.upvotesystem.model.Blog">
+            <id property="id" column="id" />
+            <result property="userId" column="userId" />
+            <result property="title" column="title" />
+            <result property="coverImg" column="coverImg" />
+            <result property="thumbCount" column="thumbCount" />
+            <result property="createTime" column="createTime" />
+            <result property="updateTime" column="updateTime" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,userId,title,coverImg,thumbCount,createTime,
+        updateTime,content
+    </sql>
+
+    <update id="batchUpdateThumbCount">
+        UPDATE blog
+        SET thumbCount = thumbCount + CASE id
+        <foreach collection="countMap.entrySet()" item="value" index="key">
+            WHEN #{key} THEN #{value}
+        </foreach>
+        END
+        WHERE id IN
+        <foreach collection="countMap.keySet()" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>
