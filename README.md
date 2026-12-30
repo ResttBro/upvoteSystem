@@ -1,8 +1,8 @@
 # 博客网 · 亿级流量文章点赞系统
 
-基于 Spring Boot 3 + Redis + TiDB + Pulsar + Prometheus （+ Vue3 前端） 的高并发点赞系统。运用 Caffeine本地缓存+HeavyKeeper热点探测+异步批量处理+分布式存储+Grafana监控全面优化系统的性能、可扩展性和高可用性。
+基于 Spring Boot 3 + Redis + TiDB + Pulsar + Prometheus （+ Vue3 前端） 的高并发点赞系统。运用 Caffeine本地缓存+HeavyKeeper热点探测 + 异步批量处理 + 分布式存储 + Grafana监控 全面优化系统的性能、可扩展性和高可用性。
 
-- 后端：Spring Boot 3 + Java 21 + MyBatis-Plus + MySQL + Redis + Pulsar
+- 后端：Spring Boot 3 + Java 21 + MyBatis-Plus + MySQL + Redis + Pulsar + TiDB
 - 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Tailwind CSS
 - 部署：Docker Compose 一键启动依赖、Nginx 静态托管 + `/api` 反向代理（支持多后端实例负载均衡）
 
