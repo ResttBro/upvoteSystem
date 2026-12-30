@@ -410,6 +410,10 @@ node scripts/benchmark.mjs http://localhost:8080/api/blog/list 8 50
 
 ![Grafana 监控总览](docs/observability/grafana-overview.png)
 
+告警通知渠道验证（Grafana 测试通知，用于确认告警通道与消息模板可达；生产环境可对接 Alertmanager 实现基于 Prometheus 告警规则的真实告警）：
+
+![告警通知测试](docs/observability/alert-notification-test.png)
+
 ---
 
 ## 设计取舍与常见问题
