@@ -1,46 +1,76 @@
+# ============================================================
+# 本地开发依赖编排：MySQL + Redis + Apache Pulsar
+# 只启动中间件，后端 Spring Boot 与前端 Vite 仍在宿主机本地运行。
+#
+# 使用方式（在项目根目录执行）：
+#   1. 可选：cp .env.example .env，按需修改账号密码
+#   2. docker compose up -d          # 后台启动三个容器
+#   3. docker compose ps             # 查看状态，等待 healthy
+#   4. docker compose logs -f pulsar # 查看 Pulsar 启动日志（首次启动稍慢）
+#   5. docker compose down           # 停止并移除容器，数据卷保留
+#      如需连同数据一起清空：docker compose down -v
+#
+# 注意：确保本机 3306 / 6379 / 6650 / 8081 端口未被占用；
+# 如果本机已经装了 MySQL、Redis 或 Pulsar，请先停掉本机服务再启动容器。
+# ============================================================
+
 services:
+  # MySQL 8.4：业务主库（blog / thumb / user）
+  # 首次启动时自动执行 deploy/mysql/init.sql 建表
   mysql:
     image: mysql:8.4
     container_name: upvote-mysql
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-devroot}
       MYSQL_DATABASE: upvote_system
       TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
+      # 只会在数据目录为空时执行一次；修改 init.sql 后需 down -v 才会重新执行
       - ./deploy/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-devroot}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p${MYSQL_ROOT_PASSWORD:-devroot}"]
       interval: 5s
       timeout: 3s
       retries: 20
 
+  # Redis 7：点赞 Hash、热点缓存与 Spring Session 登录态
   redis:
     image: redis:7-alpine
     container_name: upvote-redis
+    restart: unless-stopped
+    # 本地开发默认密码 devredis，可通过 .env 中的 REDIS_PASSWORD 覆盖
     command: redis-server --requirepass ${REDIS_PASSWORD:-devredis}
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-devredis}", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-devredis} ping"]
       interval: 5s
       timeout: 3s
       retries: 20
 
+  # Pulsar 3.3.1：单机 standalone 模式，承载 thumb-topic / thumb-dlq-topic
+  # 首次启动需要拉取镜像并初始化，约需几十秒到一两分钟
   pulsar:
     image: apachepulsar/pulsar:3.3.1
     container_name: upvote-pulsar
+    restart: unless-stopped
     command: bin/pulsar standalone
     ports:
-      - "6650:6650"
-      - "8081:8081"
+      - "${PULSAR_BROKER_PORT:-6650}:6650" # 业务收发消息端口
+      - "${PULSAR_WEB_PORT:-8081}:8081"    # Admin API / 管理端口
     volumes:
       - pulsar-data:/pulsar/data
 
+# 命名数据卷：执行 docker compose down 不会丢数据， down -v 才会删除
 volumes:
   mysql-data:
   redis-data:

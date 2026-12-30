@@ -174,6 +174,7 @@ upvoteSystem/
 ├── mvnw / mvnw.cmd                Maven Wrapper
 ├── prometheus.yml                 Prometheus 采集配置
 ├── docker-compose.yml             本地依赖：MySQL / Redis / Pulsar
+├── .env.example                   Compose 密码与端口默认值模板
 ├── deploy/
 │   ├── nginx/upvote.conf          Nginx 静态托管 + 反向代理 + 负载均衡
 │   └── mysql/init.sql             建表脚本（容器首次启动自动执行）
@@ -228,14 +229,26 @@ upvoteSystem/
 - Apache Pulsar 3.x / 4.x（本地可用 `bin/pulsar standalone` 启动单机模式）
 - 可选：Docker 与 Docker Compose（用于一键启动以下依赖）
 
-### 0. 可选：Docker Compose 启动依赖
+### 0. 可选：Docker Compose 一键启动依赖（克隆后推荐）
+
+`docker-compose.yml` 只负责启动 **MySQL 8.4、Redis 7、Pulsar 3.3.1** 三个中间件，后端和前端仍在宿主机本地运行，方便改代码调试。
 
 ```bash
-docker compose up -d          # 启动 MySQL、Redis、Pulsar
-docker compose ps             # 等待各服务 healthy
+cd upvoteSystem
+cp .env.example .env       # 可选：按需修改密码或端口；不复制则使用文件内的默认占位值
+docker compose up -d          # 后台启动三个容器（Pulsar 首次启动约需几十秒）
+docker compose ps             # 查看状态，等待 MySQL / Redis healthy
+docker compose logs -f pulsar # 如需查看 Pulsar 启动日志
 ```
 
-Compose 默认值均为本地开发占位值，可通过环境变量覆盖：
+常用管理命令：
+
+```bash
+docker compose down           # 停止并移除容器，命名数据卷中的数据保留
+docker compose down -v        # 连同数据卷一起删除（会清空数据库，谨慎使用）
+```
+
+默认值均为本地开发占位值，可通过 `.env` 或系统环境变量覆盖：
 
 | 服务 | 地址 | 默认账号 / 密码 |
 | --- | --- | --- |
@@ -243,7 +256,9 @@ Compose 默认值均为本地开发占位值，可通过环境变量覆盖：
 | Redis 7 | `localhost:6379` | 密码 `devredis` |
 | Pulsar 3.3.1 | `localhost:6650`（管理端口 `8081`） | 无 |
 
-MySQL 首次启动会自动执行 `deploy/mysql/init.sql` 建表。使用 Compose 时可跳过下面的“1. 初始化数据库”，直接进入配置步骤；不使用 Docker 时请按下节手动初始化。
+MySQL 首次启动会自动执行 `deploy/mysql/init.sql` 建表（仅在数据卷为空时执行一次），因此使用 Compose 时可跳过下面的“1. 初始化数据库”，直接进入配置步骤；不使用 Docker 时请按下节手动初始化。
+
+> 端口冲突：如果本机已安装 MySQL（3306）、Redis（6379）或 Pulsar（6650 / 8081），请先停掉本机对应服务，或在 `.env` 中修改映射到宿主机的端口，并同步更新本地 `application.yaml`。
 
 ### 1. 初始化数据库
 
