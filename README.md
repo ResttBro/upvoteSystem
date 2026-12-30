@@ -1,6 +1,6 @@
 # 博客网 · 亿级流量文章点赞系统
 
-一个前后端分离的博客阅读与点赞平台：暖纸色调的阅读型首页、文章详情弹窗、基于用户 ID 的会话登录，以及面向高并发场景设计的 **Redis + Lua + Apache Pulsar** 异步点赞链路。
+基于 Spring Boot 3 + Redis + TiDB + Pulsar + Prometheus （+ Vue3 前端） 的高并发点赞系统。运用 Caffeine本地缓存+HeavyKeeper热点探测+异步批量处理+分布式存储+Grafana监控全面优化系统的性能、可扩展性和高可用性。
 
 - 后端：Spring Boot 3 + Java 21 + MyBatis-Plus + MySQL + Redis + Pulsar
 - 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Tailwind CSS
