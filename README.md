@@ -12,6 +12,12 @@
 | --- | --- | --- |
 | ![首页](docs/screenshots/home.jpg) | ![文章详情](docs/screenshots/detail.jpg) | ![登录弹窗](docs/screenshots/login.jpg) |
 
+## 运行观测与压测速览
+
+| Grafana 监控总览（QPS / 分位值 / 点赞成功率 / 缓存命中率） | JMeter 聚合报告（5010 线程 × 10 循环，登录 / 点赞 / 取消点赞） |
+| --- | --- |
+| ![Grafana 监控总览](docs/observability/grafana-overview.png) | ![JMeter 聚合报告](docs/benchmark/jmeter-aggregate.png) |
+
 ## 项目亮点
 
 - **点赞写入高性能**：Redis Lua 脚本原子完成身份校验与点赞状态写入，接口不等待落库，事件通过 Pulsar 异步投递；本地单机压测匿名列表接口约 2.2k req/s、p99 约 38ms（见下方压测说明）。
@@ -180,7 +186,8 @@ upvoteSystem/
 │   └── mysql/init.sql             建表脚本（容器首次启动自动执行）
 ├── docs/
 │   ├── screenshots/               README 展示用界面截图
-│   └── observability/             监控面板截图
+│   ├── benchmark/                 JMeter 聚合报告与结果树截图
+│   └── observability/             监控面板与告警通知截图
 ├── scripts/benchmark.mjs          只读接口压测脚本（Node 原生 http）
 ├── src/main/java/com/wj/upvotesystem/
 │   ├── UpvoteSystemApplication.java
@@ -381,6 +388,8 @@ node scripts/benchmark.mjs http://localhost:8080/api/blog/list 8 50
 
 说明：被测接口为匿名只读列表接口，示例库仅 8 篇文章，客户端与服务端同机，结果用于说明当前实现的本机吞吐基线，**不代表生产环境容量**；点赞写链路（Redis Lua + Pulsar 异步落库）未包含在本次只读压测中。
 
+另一组 JMeter 全链路压测见上方「运行观测与压测速览」：5010 线程 × 10 循环，共 300,600 个请求（登录 / 点赞 / 取消点赞各 100,200），总体平均 1696ms、吞吐约 2150 req/s。该组数据包含登录与点赞写链路，和上面的只读基线口径不同；另外 JMeter 断言只校验 HTTP 状态码 200，业务码错误（如并发下重复点赞返回 `50001 用户已点赞`）不计入「异常 %」。
+
 ---
 
 ## 关键设计说明
@@ -406,13 +415,11 @@ node scripts/benchmark.mjs http://localhost:8080/api/blog/list 8 50
 - `ThumbController` 注册 `thumb.success.count` 与 `thumb.failure.count` 两个业务计数器。
 - 仓库根目录 `prometheus.yml` 提供抓取 `biz` 后端与 Redis exporter 的示例配置。
 
-本地压测期间的 Grafana 总览面板（QPS、响应分位、点赞成功率、缓存命中率）：
+补充验证：告警通知渠道测试（Grafana 测试通知，确认通知渠道与消息模板可达；生产环境可对接 Alertmanager 实现基于 Prometheus 告警规则的真实告警），以及 JMeter 登录响应中的 `Set-Cookie: SESSION=...` 验证（Spring Session 将会话 ID 下发给浏览器，后续请求由 HTTP Cookie 管理器自动携带）：
 
-![Grafana 监控总览](docs/observability/grafana-overview.png)
-
-告警通知渠道验证（Grafana 测试通知，用于确认告警通道与消息模板可达；生产环境可对接 Alertmanager 实现基于 Prometheus 告警规则的真实告警）：
-
-![告警通知测试](docs/observability/alert-notification-test.png)
+| 告警通知测试 | 登录响应 Set-Cookie 验证 |
+| --- | --- |
+| ![告警通知测试](docs/observability/alert-notification-test.png) | ![Cookie 传递验证](docs/benchmark/jmeter-result-tree.png) |
 
 ---
 
